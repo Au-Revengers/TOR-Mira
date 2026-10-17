@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -47,6 +48,20 @@ internal static class TorSettingsMenu
 
     private static readonly PropertyInfo MapPickerProperty =
         AccessTools.Property(typeof(GameOptionsMenu), "MapPicker");
+
+    // Mira API lays the Roles and Modifiers tab out as the two half width buttons sitting side by
+    // side only for mods that also own two custom tabs. TOR has none and therefore gets the full
+    // width ones stacked on top of each other, but it builds both pairs either way - so the half
+    // width pair can simply be swapped in, handlers, labels and all.
+    private static readonly FieldInfo LargeMenuButtonsField =
+        AccessTools.Field(typeof(MenuState), "_largeButtons");
+    private static readonly FieldInfo SmallMenuButtonsField =
+        AccessTools.Field(typeof(MenuState), "_smallButtons");
+
+    private const float HalfButtonLeft = -3.65f;
+    private const float HalfButtonRight = -2.27f;
+
+    private static bool halfSizeTabs;
 
     private static int _lastModeValue = int.MinValue;
     private static bool _layoutPending;
@@ -236,6 +251,7 @@ internal static class TorSettingsMenu
         EnsureGroupsCreated();
         ReparentGroups();
         FixDescription();
+        SyncTabButtons();
     }
 
     /// <summary>
@@ -269,8 +285,83 @@ internal static class TorSettingsMenu
 
         // Mira API only does this inside its own ValueChanged prefix, which is skipped when it hands
         // the RPC off - without it the "Role Settings" button would keep the previous mode's state.
-        if (GameSettingMenu.Instance && GameSettingMenu.Instance.RoleSettingsButton)
-            GameSettingMenu.Instance.RoleSettingsButton.gameObject.SetActive(mode.ShowNormalRoleSettings);
+        SetRoleTabVisible(mode.ShowNormalRoleSettings);
+        SyncTabButtons();
+    }
+
+    private static PassiveButton TabButton(FieldInfo field, string name)
+    {
+        var state = MenuState.Instance;
+        if (state == null || !state || field?.GetValue(state) is not IDictionary buttons) return null;
+
+        foreach (DictionaryEntry entry in buttons)
+        {
+            if (entry.Key.ToString() == name) return entry.Value as PassiveButton;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Swaps the full width Roles / Modifiers tab buttons for Mira API's half width pair, which
+    /// puts both of them on the row the Roles button used to own.
+    /// </summary>
+    internal static void UseHalfSizeTabButtons()
+    {
+        var roles = TabButton(LargeMenuButtonsField, "Roles");
+        var modifiers = TabButton(LargeMenuButtonsField, "Modifiers");
+        if (roles == null || modifiers == null ||
+            !roles.gameObject.activeSelf || !modifiers.gameObject.activeSelf)
+        {
+            halfSizeTabs = false;
+            return;
+        }
+
+        var halfRoles = TabButton(SmallMenuButtonsField, "Roles");
+        var halfModifiers = TabButton(SmallMenuButtonsField, "Modifiers");
+        if (halfRoles == null || halfModifiers == null) return;
+
+        var position = roles.transform.localPosition;
+        roles.gameObject.SetActive(false);
+        modifiers.gameObject.SetActive(false);
+
+        halfRoles.gameObject.SetActive(true);
+        halfRoles.transform.localPosition = new Vector3(HalfButtonLeft, position.y, position.z);
+        halfModifiers.gameObject.SetActive(true);
+        halfModifiers.transform.localPosition = new Vector3(HalfButtonRight, position.y, position.z);
+        halfSizeTabs = true;
+    }
+
+    /// <summary>
+    /// Mira API re-enables the full width Roles button whenever the selected game mode changes,
+    /// which would land it right on top of the half width pair, so the swap gets re-asserted on
+    /// every mode and tab change.
+    /// </summary>
+    internal static void SyncTabButtons()
+    {
+        if (!halfSizeTabs) return;
+
+        var roles = TabButton(LargeMenuButtonsField, "Roles");
+        var modifiers = TabButton(LargeMenuButtonsField, "Modifiers");
+        if (roles != null && roles.gameObject.activeSelf) roles.gameObject.SetActive(false);
+        if (modifiers != null && modifiers.gameObject.activeSelf) modifiers.gameObject.SetActive(false);
+    }
+
+    /// <summary>Shows or hides the tab leading to the normal role settings, whichever pair is on screen.</summary>
+    internal static void SetRoleTabVisible(bool visible)
+    {
+        var gameMenu = GameSettingMenu.Instance;
+        var large = gameMenu != null && gameMenu.RoleSettingsButton ? gameMenu.RoleSettingsButton : null;
+
+        if (!halfSizeTabs)
+        {
+            if (large != null) large.gameObject.SetActive(visible);
+            return;
+        }
+
+        var small = TabButton(SmallMenuButtonsField, "Roles");
+        if (small != null) small.gameObject.SetActive(visible);
+        if (large != null) large.gameObject.SetActive(false);
     }
 
     private static void EnsureVanillaPageBuilt()
@@ -638,4 +729,14 @@ internal static class TorSettingsMenuPatches
         TorSettingsMenu.WhitenText();
         TorSettingsMenu.PaintButtons();
     }
+
+    // Mira API only builds the half width tab buttons for mods with two custom tabs, so the swap
+    // for TOR's own page happens right after it laid the buttons out.
+    [HarmonyPatch(typeof(MenuState), "UpdateUi")]
+    [HarmonyPostfix]
+    private static void UpdateUiPostfix() => TorSettingsMenu.UseHalfSizeTabButtons();
+
+    [HarmonyPatch(typeof(GameSettingMenu), nameof(GameSettingMenu.ChangeTab))]
+    [HarmonyPostfix]
+    private static void ChangeTabPostfix() => TorSettingsMenu.SyncTabButtons();
 }

@@ -32,42 +32,6 @@ public class DraftOptions : TorGameOptionGroup
         Visible = draftOn
     };
 
-    public ModdedNumberOption CrewRolesMin { get; } =
-        new("Opt-General,43", 0f, 0f, 15f, 1f, MiraNumberSuffixes.None, "0")
-        {
-            Visible = draftOn
-        };
-
-    public ModdedNumberOption CrewRolesMax { get; } =
-        new("Opt-General,44", 15f, 0f, 15f, 1f, MiraNumberSuffixes.None, "0")
-        {
-            Visible = draftOn
-        };
-
-    public ModdedNumberOption ImpRolesMin { get; } =
-        new("Opt-General,45", 1f, 0f, 3f, 1f, MiraNumberSuffixes.None, "0")
-        {
-            Visible = draftOn
-        };
-
-    public ModdedNumberOption ImpRolesMax { get; } =
-        new("Opt-General,46", 3f, 0f, 3f, 1f, MiraNumberSuffixes.None, "0")
-        {
-            Visible = draftOn
-        };
-
-    public ModdedNumberOption NeutralRolesMin { get; } =
-        new("Opt-General,47", 0f, 0f, 15f, 1f, MiraNumberSuffixes.None, "0")
-        {
-            Visible = draftOn
-        };
-
-    public ModdedNumberOption NeutralRolesMax { get; } =
-        new("Opt-General,48", 15f, 0f, 15f, 1f, MiraNumberSuffixes.None, "0")
-        {
-            Visible = draftOn
-        };
-
     private static bool draftOn()
     {
         var options = OptionGroupSingleton<DraftOptions>.Instance;

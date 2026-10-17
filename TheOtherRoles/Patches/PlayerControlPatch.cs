@@ -156,7 +156,7 @@ public static class PlayerControlFixedUpdatePatch
 
     private static void setPetVisibility()
     {
-        var localalive = PlayerControl.LocalPlayer.Data.IsDead;
+        var localalive = !PlayerControl.LocalPlayer.Data.IsDead;
         foreach (var player in PlayerControl.AllPlayerControls)
         {
             var playeralive = !player.Data.IsDead;

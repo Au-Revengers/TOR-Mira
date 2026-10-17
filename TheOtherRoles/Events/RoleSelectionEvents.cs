@@ -10,6 +10,7 @@ using MiraAPI.Modifiers.Types;
 using TheOtherRoles.CustomGameModes;
 using TheOtherRoles.Draft;
 using TheOtherRoles.Networking;
+using TheOtherRoles.Patches;
 using UnityEngine;
 
 namespace TheOtherRoles.Events;
@@ -73,10 +74,11 @@ public static class RoleSelectionEvents
             }
         }
 
-        // The Deputy is handed out by the Sheriff, never on its own.
-        // The Sheriff is handed the seat; the Deputy's own chance decides whether it is filled.
+        // The Deputy is handed out by the Sheriff, and only while the allocation still allows
+        // one more crew seat; its own chance decides whether the seat is filled.
         if (Sheriff.sheriff != null && Deputy.deputy == null &&
             OptionGroupSingleton<SheriffOptions>.Instance.DeputyEnabled.Value &&
+            RoleAllocationPatch.specials(DraftPool.CrewSeat) + 1 <= RoleAllocationOptions.Limits().crewMax &&
             Helpers.rnd.Next(1, 101) <= OptionGroupSingleton<DeputyOptions>.Instance.SpawnRate.Selection() * TorOptions.RateStep)
         {
             var seats = replaceableSeats(crewmates);
@@ -91,7 +93,7 @@ public static class RoleSelectionEvents
         }
     }
 
-    private static readonly RoleId[] ReplaceableRoles =
+    internal static readonly RoleId[] ReplaceableRoles =
     {
         RoleId.Mayor, RoleId.Portalmaker, RoleId.Engineer, RoleId.Lighter, RoleId.Detective,
         RoleId.TimeMaster, RoleId.Medic, RoleId.Seer, RoleId.Hacker, RoleId.Tracker, RoleId.Snitch,

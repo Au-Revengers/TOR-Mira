@@ -46,47 +46,47 @@ jobs:
           name: TheOtherRolesMira-Android-DLL
           path: ${{ runner.temp }}/android/TheOtherRolesMira.dll
 
-      - name: Prepare Windows x86 package
+      - name: Prepare Itch package (x86 BepInEx)
         run: |
           mkdir -p ${{ runner.temp }}/win-x86
-          
+
           curl -L -o ${{ runner.temp }}/win-x86/BepInEx-x86.zip "https://builds.bepinex.dev/projects/bepinex_be/735/BepInEx-Unity.IL2CPP-win-x86-6.0.0-be.735%2B5fef357.zip"
           unzip -q ${{ runner.temp }}/win-x86/BepInEx-x86.zip -d ${{ runner.temp }}/win-x86
           rm ${{ runner.temp }}/win-x86/BepInEx-x86.zip
-          
-          unzip -q -o ".github/BepInEx/BepInEx-Extra.zip" -d ${{ runner.temp }}/win-x86
-          
-          cp ${{ runner.temp }}/windows/TheOtherRolesMira.dll ${{ runner.temp }}/win-x86/BepInEx/plugins/TheOtherRolesMira.dll
-          
-          cd ${{ runner.temp }}/win-x86
-          zip -r -q ${{ runner.temp }}/TheOtherRolesMira_Steam.zip .
 
-      - name: Upload Windows x86 package
+          unzip -q -o ".github/BepInEx/BepInEx-Extra.zip" -d ${{ runner.temp }}/win-x86
+
+          cp ${{ runner.temp }}/windows/TheOtherRolesMira.dll ${{ runner.temp }}/win-x86/BepInEx/plugins/TheOtherRolesMira.dll
+
+          cd ${{ runner.temp }}/win-x86
+          zip -r -q ${{ runner.temp }}/TheOtherRolesMira_Itch.zip .
+
+      - name: Upload Itch package
         uses: actions/upload-artifact@v4
         with:
-          name: TheOtherRolesMira-Steam
-          path: ${{ runner.temp }}/TheOtherRolesMira_Steam.zip
+          name: TheOtherRolesMira-Itch
+          path: ${{ runner.temp }}/TheOtherRolesMira_Itch.zip
 
-      - name: Prepare Windows x64 package
+      - name: Prepare Steam / MSStore / Epic package (x64 BepInEx)
         run: |
           mkdir -p ${{ runner.temp }}/win-x64
-          
+
           curl -L -o ${{ runner.temp }}/win-x64/BepInEx-x64.zip "https://builds.bepinex.dev/projects/bepinex_be/735/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.735%2B5fef357.zip"
           unzip -q ${{ runner.temp }}/win-x64/BepInEx-x64.zip -d ${{ runner.temp }}/win-x64
           rm ${{ runner.temp }}/win-x64/BepInEx-x64.zip
-          
-          unzip -q -o ".github/BepInEx/BepInEx-Extra.zip" -d ${{ runner.temp }}/win-x64
-          
-          cp ${{ runner.temp }}/windows/TheOtherRolesMira.dll ${{ runner.temp }}/win-x64/BepInEx/plugins/TheOtherRolesMira.dll
-          
-          cd ${{ runner.temp }}/win-x64
-          zip -r -q ${{ runner.temp }}/TheOtherRolesMira_MSStore_Epic.zip .
 
-      - name: Upload Windows x64 package
+          unzip -q -o ".github/BepInEx/BepInEx-Extra.zip" -d ${{ runner.temp }}/win-x64
+
+          cp ${{ runner.temp }}/windows/TheOtherRolesMira.dll ${{ runner.temp }}/win-x64/BepInEx/plugins/TheOtherRolesMira.dll
+
+          cd ${{ runner.temp }}/win-x64
+          zip -r -q ${{ runner.temp }}/TheOtherRolesMira_Steam_MSStore_Epic.zip .
+
+      - name: Upload Steam / MSStore / Epic package
         uses: actions/upload-artifact@v4
         with:
-          name: TheOtherRolesMira-MSStore-Epic
-          path: ${{ runner.temp }}/TheOtherRolesMira_MSStore_Epic.zip
+          name: TheOtherRolesMira-Steam-MSStore-Epic
+          path: ${{ runner.temp }}/TheOtherRolesMira_Steam_MSStore_Epic.zip
 
       - name: Prepare Android DLL for release (rename)
         if: startsWith(github.ref, 'refs/tags/')
@@ -99,7 +99,7 @@ jobs:
           files: |
             ${{ runner.temp }}/windows/TheOtherRolesMira.dll
             ${{ runner.temp }}/TheOtherRolesMira_Android.dll
-            ${{ runner.temp }}/TheOtherRolesMira_Steam.zip
-            ${{ runner.temp }}/TheOtherRolesMira_MSStore_Epic.zip
+            ${{ runner.temp }}/TheOtherRolesMira_Itch.zip
+            ${{ runner.temp }}/TheOtherRolesMira_Steam_MSStore_Epic.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

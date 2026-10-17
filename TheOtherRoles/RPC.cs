@@ -189,6 +189,17 @@ public static class RPCProcedure
         if (player == null) return;
 
         clearAssignedRole(player);
+
+        // A plain seat comes back through the same message: no custom role owns it, so only the
+        // game's own RoleTypes can say it.
+        if ((RoleId)roleId is RoleId.Crewmate or RoleId.Impostor)
+        {
+            var plain = (RoleId)roleId == RoleId.Impostor ? RoleTypes.Impostor : RoleTypes.Crewmate;
+            if (player.Data != null && player.Data.RoleType != plain)
+                RoleManager.Instance.SetRole(player, plain);
+            return;
+        }
+
         if (RoleSetters.TryGetValue((RoleId)roleId, out var setter))
             setter(player);
 

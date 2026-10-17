@@ -83,16 +83,7 @@ public static class DraftPool
 
     private static void readFactionLimits()
     {
-        var options = OptionGroupSingleton<DraftOptions>.Instance;
-        if (options == null) return;
-
-        crewMax = (int)options.CrewRolesMax.Value;
-        neutralMax = (int)options.NeutralRolesMax.Value;
-        impMax = System.Math.Min((int)options.ImpRolesMax.Value, TorSpawn.ImpostorSeats);
-        crewMin = System.Math.Min((int)options.CrewRolesMin.Value, crewMax);
-        neutralMin = System.Math.Min((int)options.NeutralRolesMin.Value, neutralMax);
-        impMin = System.Math.Min((int)options.ImpRolesMin.Value, impMax);
-        impMin = System.Math.Min(impMin, TorSpawn.ImpostorSeats);
+        (crewMin, crewMax, impMin, impMax, neutralMin, neutralMax) = RoleAllocationOptions.Limits();
     }
 
     private static void AddMafiaFamily()

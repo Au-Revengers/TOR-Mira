@@ -12,7 +12,6 @@ namespace TheOtherRoles.Draft;
 /// </summary>
 public static class DraftEngine
 {
-    public static bool SkipNextStartIntercept;
     public static bool Running;
 
     private static readonly List<int> order = new();
@@ -213,29 +212,14 @@ public static class DraftEngine
         DraftRpcs.BroadcastEnd();
 
         var startManager = GameStartManager.Instance;
-        if (startManager == null)
-        {
-            SkipNextStartIntercept = false;
-            return;
-        }
+        if (startManager == null) return;
 
-        // Vanilla BeginGame() stops at the minimum player popup when PlayerCount == MinPlayers
-        // (or shakes the counter below it) instead of starting, so drop the limit for that one
-        // call and put it straight back.
-        SkipNextStartIntercept = true;
+        // The takeover left startState off Countdown, so put it back before handing the start
+        // to FinallyBegin(): the direct call reaches the real method, only the copy inlined
+        // into Update was out of reach.
         startManager.gameObject.SetActive(true);
-        var minPlayers = startManager.MinPlayers;
-        try
-        {
-            startManager.MinPlayers = 0;
-            startManager.BeginGame();
-        }
-        finally
-        {
-            startManager.MinPlayers = minPlayers;
-        }
-
-        startManager.countDownTimer = 0f;
+        startManager.startState = GameStartManager.StartingStates.Countdown;
+        startManager.FinallyBegin();
     }
 
     public static void Cancel()
@@ -250,5 +234,10 @@ public static class DraftEngine
         DraftChat.OnDraftEnd();
         SoundEffectsManager.stop("draft");
         DraftRpcs.BroadcastCancel();
+
+        // The takeover left startState at Starting; without this the next start would be
+        // blocked by BeginGame's guard.
+        if (AmongUsClient.Instance.AmHost && GameStartManager.Instance)
+            GameStartManager.Instance.ResetStartState();
     }
 }

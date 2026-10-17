@@ -13,6 +13,7 @@ using TheOtherRoles.Networking;
 using TheOtherRoles.Patches;
 using TheOtherRoles.Utilities;
 using UnityEngine;
+using UnityEngine.Networking;
 using Random = System.Random;
 
 namespace TheOtherRoles;
@@ -614,6 +615,14 @@ public static class Helpers
             .Invoke(self, Array.Empty<object>());
     }
 
+    public static byte[] GetUnstrippedData(this DownloadHandler dh)
+    {
+        var nativeData = dh.GetNativeData();
+        if (nativeData.IsCreated)
+            return nativeData.ToArray();
+        return null;
+    }
+    
     public static bool isChinese()
     {
         try

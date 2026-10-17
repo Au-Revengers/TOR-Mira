@@ -64,7 +64,7 @@ It is a port of [The Other Roles Reactivated](https://github.com/Fungle-Galaxy/T
 |  | [Trapper](#trapper) |  |  |
 |  | [Nice Guesser](#guesser) |  |  |
 
-The [Role Assignment](#role-assignment) section explains how the roles are being distributed among the players, the [Role Draft](#role-draft) section describes the optional turn based pick that can replace that roll.
+The [Role Assignment](#role-assignment) section explains how the roles are being distributed among the players, the [Role Allocation](#role-allocation) section how the faction numbers are bounded and enforced, the [Role Draft](#role-draft) section describes the optional turn based pick that can replace that roll.
 
 # Releases
 | Among Us - Version | Mod Version | Link |
@@ -257,6 +257,8 @@ Roles are dealt by [MiraAPI](https://github.com/All-Of-Us-Mods/MiraAPI) when the
 
 Seats are drawn per team: an impostor seat only ever receives an impostor role, a crewmate seat a crewmate or neutral role.
 
+The [Role Allocation](#role-allocation) group bounds that roll: once it has run, the host trims every faction to its maximum and tops it up to its minimum, so the game always ends up with the configured numbers.
+
 **Dependent roles** never take part in that roll - they answer `CanSpawnOnCurrentMode() => false` and are handed out right after it, on `IntroBeginEvent`, which is still before the intro renders its role blurb:
 - **Mafia** (Mafioso & Janitor next to the Godfather): only arrives as the full family, and only if the game seats three impostors. Their seats are taken from plain impostors and replaceable impostor roles.
 - **Deputy**: only spawns next to a Sheriff - the Sheriff's "Deputy enabled" toggle gates it, the Deputy's own chance decides whether the seat is filled.
@@ -267,11 +269,28 @@ Roles with a win condition of their own - the neutrals, the Lawyer, the Godfathe
 
 Modifiers are dealt from a single shared pool: a player who takes a modifier leaves it, which caps the game at one modifier per player.
 
+## Role Allocation
+
+How many seats each faction may take is not a draft setting: the **Role Allocation** group is always visible and bounds the whole mod. The draft bounds its own offers with the same numbers, and the normal roll described in [Role Assignment](#role-assignment) is trimmed to them after it has run.
+
+The fixes go out a moment after the roll, so every client keeps them; they never run in Hide 'n' Seek or Prop Hunt.
+- A faction over its maximum sends its least fitting seats back to a plain Crewmate or Impostor: the roles that an ordinary crewmate/impostor role could replace go first, win conditions keep their seat as long as the maximum allows it.
+- A faction under its minimum tops up from the plain seats with a weighted pick: a role's own chance decides how often it is drawn, and roles that cannot spawn on the current mode, only exist next to another one or clash with an already seated role stay out of the draw.
+- The Mafia only arrives as the full family, so the Godfather goes back to a plain Impostor whenever two more impostor seats would not fit inside the maximum. The Deputy can only be handed out while one more crew seat still fits.
+
+### Game Options
+| Name | Description |
+|----------|:-------------:|
+| Minimum / Maximum Crew Roles | Bounds how many crew seats go to special roles, 0 - 15 (0 / 15) |
+| Minimum / Maximum Impostor Roles | Bounds how many of the lobby's impostor seats go to special roles, clamped to the impostor count (1 / 3) |
+| Minimum / Maximum Neutral Roles | Bounds how many neutral seats are taken, 0 - 15 (0 / 15) |
+-----------------------
+
 ## Role Draft
 
-The draft is an optional. While **Enable Role Draft** is on, the host's start button runs a draft in the lobby instead of starting the game: the lobby goes to a black screen with the turn timer, and every player picks one card per turn until everyone has a role. The map loads as soon as the last card has been taken.
+The draft is an optional. While **Enable Role Draft** is on, the host's start button skips the vanilla countdown: not-yet-joined players are kicked and the lobby goes straight to a black screen with the turn timer, and every player picks one card per turn until everyone has a role. The map loads as soon as the last card has been taken.
 
-It never runs in Hide 'n' Seek or Prop Hunt. If the draft cannot start - no connected player, or an empty role pool - the game starts normally and the reason is written to the log.
+It never runs in Hide 'n' Seek or Prop Hunt. If the draft cannot start - no connected player, or an empty role pool - the map loads normally and the reason is written to the log.
 
 **How a turn works:**
 - The slots and the picking order are shuffled. The first 3.5 seconds are a pre-roll: your own slot number is scrambled while it runs and the first turn only opens afterwards, so nobody can tell the order before it is due.
@@ -282,7 +301,7 @@ It never runs in Hide 'n' Seek or Prop Hunt. If the draft cannot start - no conn
 **What can be drafted:**
 - Every role with a spawn chance above 0, except the modifiers and the roles that only exist next to another one: the Mafia family is a single group card (it seats Godfather, Mafioso and Janitor at once and needs three impostor seats and three connected players), the Deputy only shows up while the Sheriff allows it, and the Lawyer/Prosecutor card is rolled against the Prosecutor chance while the pool is built. The Guesser game mode hands out its two guesser teams after the draft.
 - One **Impostor** card per impostor seat of the lobby, so the lobby's impostor count can always be filled without taking a crew card away from anybody. A turn that would otherwise close without an impostor is forced onto an impostor card; a card a player already picked is only given up when the game would otherwise start without a single killer.
-- **Minimum / Maximum** per faction (crew, impostor, neutral) bound how many cards of that faction can be offered. Both ends are clamped to the lobby's impostor count.
+- The [Role Allocation](#role-allocation) group's **Minimum / Maximum** per faction (crew, impostor, neutral) bound how many cards of that faction can be offered. Both ends are clamped to the lobby's impostor count.
 
 The screen shows the draft title, the turn timer, who is picking (**NOW PICKING**), your own slot (**YOUR NUMBER**) and the running list of every pick (**PICKS**). While it is your turn your number lights up and the cards wait for a click.
 
@@ -291,14 +310,11 @@ The screen shows the draft title, the turn timer, who is picking (**NOW PICKING*
 ### Game Options
 | Name | Description |
 |----------|:-------------:|
-| Enable Role Draft | Off by default; the start button runs a draft first |
+| Enable Role Draft | Off by default; the draft runs when the host presses start, before the map loads |
 | Choices Per Turn | Cards offered per turn, 2 - 6 (3) |
 | Seconds Per Turn | Time to pick, 3 - 20 seconds (5) |
 | Show Random Choice | Adds the Random card |
 | Allow Chat During Draft | Keeps the lobby chat usable while the draft runs |
-| Minimum / Maximum Crew Roles | Bounds how many crew cards can be offered |
-| Minimum / Maximum Impostor Roles | Bounds how many impostor cards can be offered |
-| Minimum / Maximum Neutral Roles | Bounds how many neutral cards can be offered |
 -----------------------
 
 ## Mafia
